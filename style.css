@@ -1,0 +1,188 @@
+:root {
+    --bg-color: #090d16;
+    --card-bg: #131b2e;
+    --text-main: #f8fafc;
+    --text-muted: #64748b;
+    --accent: #2563eb;
+    --danger: #dc2626;
+    --online: #16a34a;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    min-height: 100vh;
+    user-select: none;
+}
+
+.container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.auth-box {
+    background: var(--card-bg);
+    padding: 2rem;
+    border-radius: 16px;
+    width: 100%;
+    max-width: 380px;
+    border: 1px solid #1e293b;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+}
+
+.auth-box h2 {
+    font-size: 1.3rem;
+    margin-bottom: 0.4rem;
+    text-align: center;
+}
+
+.auth-box p {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    text-align: center;
+    margin-bottom: 1.5rem;
+}
+
+input {
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    background: #090d16;
+    color: white;
+    font-size: 1rem;
+    margin-bottom: 1rem;
+    outline: none;
+}
+
+input:focus {
+    border-color: var(--accent);
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    background: var(--accent);
+    color: white;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button:disabled {
+    background: #334155;
+    cursor: not-allowed;
+}
+
+.error-msg {
+    color: var(--danger);
+    font-size: 0.85rem;
+    text-align: center;
+    margin-top: 12px;
+    min-height: 20px;
+}
+
+/* Dashboard */
+#dashboard-screen {
+    display: none;
+    padding: 1.2rem;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 1rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid #1e293b;
+}
+
+header h1 {
+    font-size: 1.25rem;
+}
+
+.subtitle {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+.btn-group {
+    display: flex;
+    gap: 8px;
+}
+
+.small-btn {
+    width: auto;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    background: #1e293b;
+}
+
+.danger-btn {
+    background: rgba(220, 38, 38, 0.2);
+    color: #fca5a5;
+}
+
+.device-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1rem;
+}
+
+.device-card {
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 1.2rem;
+    border: 1px solid #1e293b;
+    pointer-events: none; /* Keine Interaktion mit den Karten */
+}
+
+.card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.6rem;
+}
+
+.device-name {
+    font-weight: 600;
+    font-size: 1.1rem;
+}
+
+.badge {
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.online {
+    background: rgba(22, 163, 74, 0.2);
+    color: #4ade80;
+}
+
+.offline {
+    background: rgba(220, 38, 38, 0.2);
+    color: #f87171;
+}
+
+.meta {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    line-height: 1.5;
+}

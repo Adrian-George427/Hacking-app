@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Secure Device Monitor</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- STUFE 1: LOKALER SHA-512 APP-LOCK -->
+    <div id="pin-screen" class="container">
+        <div class="auth-box">
+            <h2>Sicherheits-Check</h2>
+            <p>Master-Passwort (SHA-512) eingeben</p>
+            <form id="pin-form">
+                <input type="password" id="pin-input" placeholder="Master-Code..." autocomplete="off" required>
+                <button type="submit" id="pin-btn">Prüfen</button>
+            </form>
+            <div id="pin-error" class="error-msg"></div>
+        </div>
+    </div>
+
+    <!-- STUFE 2: FIREBASE SERVER-LOGIN -->
+    <div id="firebase-login-screen" class="container" style="display: none;">
+        <div class="auth-box">
+            <h2>Server-Authentifizierung</h2>
+            <p>Mit Admin-Konto verifizieren</p>
+            <form id="fb-login-form">
+                <input type="email" id="email-input" placeholder="Admin E-Mail" required>
+                <input type="password" id="fb-pass-input" placeholder="Firebase Passwort" required>
+                <button type="submit" id="fb-btn">Verbinden</button>
+            </form>
+            <div id="fb-error" class="error-msg"></div>
+        </div>
+    </div>
+
+    <!-- STUFE 3: GESCHÜTZTES DASHBOARD -->
+    <div id="dashboard-screen">
+        <header>
+            <div>
+                <h1>Geräte-Monitor</h1>
+                <span class="subtitle">Ende-zu-Ende gesicherte Ansicht</span>
+            </div>
+            <div class="btn-group">
+                <button id="lock-btn" class="small-btn">Sperren</button>
+                <button id="logout-btn" class="small-btn danger-btn">Abmelden</button>
+            </div>
+        </header>
+        <div id="device-list" class="device-grid"></div>
+    </div>
+
+    <!-- JavaScript als Modul einbinden -->
+    <script type="module" src="app.js"></script>
+</body>
+</html>
