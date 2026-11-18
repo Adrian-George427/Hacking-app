@@ -3,11 +3,11 @@ import { getDatabase, ref, onValue, off } from "https://gstatic.com";
 import { getAuth, signInWithEmailAndPassword, signOut } from "https://gstatic.com";
 
 // ==========================================
-// 1. KONFIGURATION (BEREITS EINGETRAGEN)
+// 1. KONFIGURATION (KOMPLETT FERTIG)
 // ==========================================
 const firebaseConfig = {
     apiKey: "AIzaSyCfxjYDwUWu-y7nCflCEFsdiC3rQpDVvNs",
-    authDomain: "fake-hack-3671d.firebaseapp.com",
+    authDomain: "://firebaseapp.com",
     databaseURL: "https://firebasedatabase.app",
     projectId: "fake-hack-3671d",
     storageBucket: "fake-hack-3671d.firebasestorage.app",
@@ -16,10 +16,10 @@ const firebaseConfig = {
     measurementId: "G-GWG4LW9XJN"
 };
 
-// HIER NOCH DEINEN EIGENEN SHA-512 HASH EINTRAGEN
+// SHA-512 HASH FÜR DEIN PASSWORT
 const MASTER_SHA512_HASH = "00fb68d1272262a490ae73afda44d8418830f803b3d66b0deddcc564ec8694fbf642f121408ee518d5b4cfa5b631497512f43b22529907d3ccf3f8fb6ade4af6";
 
-// DEINE PERSÖNLICHE FIREBASE USER UID (BEREITS EINGETRAGEN)
+// DEINE PERSÖNLICHE FIREBASE USER UID
 const ALLOWED_UID = "gfsfP8xCnNMFbsffyOA5IcZRd693";
 
 // ==========================================
