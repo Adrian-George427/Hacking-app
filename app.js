@@ -1,9 +1,9 @@
 import { initializeApp } from "https://gstatic.com";
-import { getDatabase, ref, onValue, off } from "https://gstatic.com";
-import { getAuth, signInWithEmailAndPassword, signOut } from "https://gstatic.com";
+import { getDatabase, ref, onValue, off, push, set, remove } from "https://gstatic.com";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://gstatic.com";
 
 // ==========================================
-// 1. KONFIGURATION (KOMPLETT FERTIG)
+// 1. KONFIGURATION
 // ==========================================
 const firebaseConfig = {
     apiKey: "AIzaSyCfxjYDwUWu-y7nCflCEFsdiC3rQpDVvNs",
@@ -16,96 +16,43 @@ const firebaseConfig = {
     measurementId: "G-GWG4LW9XJN"
 };
 
-// SHA-512 HASH FÜR DEIN PASSWORT
-const MASTER_SHA512_HASH = "00fb68d1272262a490ae73afda44d8418830f803b3d66b0deddcc564ec8694fbf642f121408ee518d5b4cfa5b631497512f43b22529907d3ccf3f8fb6ade4af6";
-
 // DEINE PERSÖNLICHE FIREBASE USER UID
 const ALLOWED_UID = "gfsfP8xCnNMFbsffyOA5IcZRd693";
 
 // ==========================================
-// 2. INITIALISIERUNG & SICHERHEITSLOGIK
+// 2. INITIALISIERUNG & AUTH-STATUS
 // ==========================================
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 const auth = getAuth(app);
 
-let isPinUnlocked = false;
-let failedAttempts = 0;
-let lockoutUntil = 0;
 let activeDbRef = null;
+let cachedDevices = [];
+let currentFilter = 'all';
 
 // UI Elemente
-const pinScreen = document.getElementById('pin-screen');
 const fbLoginScreen = document.getElementById('firebase-login-screen');
+const loginBox = document.getElementById('login-box');
 const dashboardScreen = document.getElementById('dashboard-screen');
 const deviceList = document.getElementById('device-list');
+const searchInput = document.getElementById('search-input');
+const addModal = document.getElementById('add-modal');
 
-// SHA-512 Hash Funktion
-async function computeSha512(text) {
-    const buffer = new TextEncoder().encode(text);
-    const hashBuffer = await crypto.subtle.digest('SHA-512', buffer);
-    return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-// AUTO-LOCK: Wenn die App minimiert oder geschlossen wird
-document.addEventListener("visibilitychange", () => {
-    if (document.hidden && isPinUnlocked) {
-        lockApp();
-    }
-});
-
-function lockApp() {
-    isPinUnlocked = false;
-    deviceList.innerHTML = ''; 
-    if (activeDbRef) {
-        off(activeDbRef); 
-    }
-    dashboardScreen.style.display = 'none';
-    fbLoginScreen.style.display = 'none';
-    pinScreen.style.display = 'flex';
-}
-
-// STUFE 1: SHA-512 Master-Passwort prüfen
-document.getElementById('pin-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const errorEl = document.getElementById('pin-error');
-    const inputEl = document.getElementById('pin-input');
-
-    if (Date.now() < lockoutUntil) {
-        const sec = Math.ceil((lockoutUntil - Date.now()) / 1000);
-        errorEl.textContent = `Gesperrt! Bitte ${sec}s warten.`;
-        return;
-    }
-
-    const hash = await computeSha512(inputEl.value);
-    inputEl.value = '';
-
-    if (hash === MASTER_SHA512_HASH) {
-        failedAttempts = 0;
-        errorEl.textContent = '';
-        isPinUnlocked = true;
-        pinScreen.style.display = 'none';
-        checkFirebaseAuth();
-    } else {
-        failedAttempts++;
-        if (failedAttempts >= 3) {
-            lockoutUntil = Date.now() + 60000; 
-            errorEl.textContent = "Zu viele Fehlversuche! Für 60s gesperrt.";
-        } else {
-            errorEl.textContent = `Falscher Code (${failedAttempts}/3)`;
-        }
-    }
-});
-
-// STUFE 2: Prüfen, ob Firebase-Sitzung aktiv ist
-function checkFirebaseAuth() {
-    const user = auth.currentUser;
+// Automatisch prüfen, ob Firebase-Sitzung aktiv ist
+onAuthStateChanged(auth, async (user) => {
     if (user && user.uid === ALLOWED_UID) {
+        fbLoginScreen.style.display = 'none';
         openDashboard();
     } else {
+        if (user) await signOut(auth);
+        if (activeDbRef) off(activeDbRef);
+        cachedDevices = [];
+        deviceList.innerHTML = '';
+        addModal.style.display = 'none';
+        dashboardScreen.style.display = 'none';
         fbLoginScreen.style.display = 'flex';
     }
-}
+});
 
 // Firebase Login Formular
 document.getElementById('fb-login-form').addEventListener('submit', async (e) => {
@@ -126,66 +73,201 @@ document.getElementById('fb-login-form').addEventListener('submit', async (e) =>
         }
         document.getElementById('fb-pass-input').value = '';
         errorEl.textContent = '';
-        fbLoginScreen.style.display = 'none';
-        openDashboard();
     } catch (err) {
+        loginBox.classList.remove('shake');
+        void loginBox.offsetWidth;
+        loginBox.classList.add('shake');
         errorEl.textContent = "Zugriff verweigert: Ungültige Daten.";
     } finally {
         btn.disabled = false;
     }
 });
 
-// STUFE 3: Dashboard laden
+// ==========================================
+// 3. DASHBOARD & ECHTZEIT-DATENBANK
+// ==========================================
 function openDashboard() {
-    if (!isPinUnlocked) return;
     dashboardScreen.style.display = 'block';
-    deviceList.innerHTML = '<p style="color: var(--text-muted);">Lade verschlüsselte Daten...</p>';
+    deviceList.innerHTML = '<p style="color: var(--text-muted); text-align: center;">Lade Geräte...</p>';
+
+    onValue(ref(db, '.info/connected'), (snap) => {
+        const dot = document.getElementById('conn-dot');
+        if (snap.val() === true) {
+            dot.classList.remove('disconnected');
+        } else {
+            dot.classList.add('disconnected');
+        }
+    });
 
     activeDbRef = ref(db, 'devices');
     onValue(activeDbRef, (snapshot) => {
-        if (!isPinUnlocked) return;
-        deviceList.innerHTML = '';
         const data = snapshot.val();
+        const now = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.getElementById('last-sync').textContent = `Live-Sync: ${now}`;
 
-        if (!data) {
-            deviceList.innerHTML = '<p style="color: var(--text-muted);">Keine Geräte vorhanden.</p>';
-            return;
-        }
-
-        Object.keys(data).forEach(key => {
-            const dev = data[key];
-            const isOnline = (dev.status || '').toLowerCase() === 'online';
-
-            const card = document.createElement('div');
-            card.className = 'device-card';
-            card.innerHTML = `
-                <div class="card-top">
-                    <span class="device-name">${escapeHTML(dev.name || 'Gerät')}</span>
-                    <span class="badge ${isOnline ? 'online' : 'offline'}">${escapeHTML(dev.status || 'Offline')}</span>
-                </div>
-                <div class="meta">
-                    <div>Typ: ${escapeHTML(dev.type || '-')}</div>
-                    <div>System: ${escapeHTML(dev.os || '-')}</div>
-                    <div>Letztes Signal: ${escapeHTML(dev.lastSeen || '-')}</div>
-                </div>
-            `;
-            deviceList.appendChild(card);
-        });
+        cachedDevices = data ? Object.keys(data).map(key => ({ id: key, ...data[key] })) : [];
+        updateStats();
+        renderDevices();
     }, () => {
-        deviceList.innerHTML = `<p style="color: var(--danger);">Server-Blockade: Keine Berechtigung.</p>`;
+        deviceList.innerHTML = `<p style="color: var(--danger); text-align: center;">Server-Blockade: Keine Berechtigung.</p>`;
     });
 }
 
-// Buttons für Sperren & komplettes Abmelden
-document.getElementById('lock-btn').addEventListener('click', lockApp);
+// ==========================================
+// 4. GERÄTE HINZUFÜGEN & LÖSCHEN
+// ==========================================
+document.getElementById('add-device-btn').addEventListener('click', () => {
+    addModal.style.display = 'flex';
+});
 
+document.getElementById('close-modal-btn').addEventListener('click', () => {
+    addModal.style.display = 'none';
+});
+
+document.getElementById('add-device-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const saveBtn = document.getElementById('save-device-btn');
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Speichere...';
+
+    const name = document.getElementById('dev-name').value.trim();
+    const type = document.getElementById('dev-type').value;
+    const os = document.getElementById('dev-os').value.trim();
+    const status = document.getElementById('dev-status').value;
+    const nowStr = new Date().toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+
+    try {
+        const newDeviceRef = push(ref(db, 'devices'));
+        await set(newDeviceRef, {
+            name: name,
+            type: type,
+            os: os,
+            status: status,
+            lastSeen: nowStr
+        });
+
+        document.getElementById('add-device-form').reset();
+        addModal.style.display = 'none';
+    } catch (err) {
+        alert("Fehler beim Speichern: " + err.message);
+    } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'In Datenbank speichern';
+    }
+});
+
+async function deleteDevice(id, name) {
+    if (confirm(`Gerät "${name}" wirklich löschen?`)) {
+        try {
+            await remove(ref(db, `devices/${id}`));
+        } catch (err) {
+            alert("Fehler beim Löschen: " + err.message);
+        }
+    }
+}
+
+// ==========================================
+// 5. ANZEIGE & FILTER
+// ==========================================
+function updateStats() {
+    const total = cachedDevices.length;
+    const online = cachedDevices.filter(d => (d.status || '').toLowerCase() === 'online').length;
+    const offline = total - online;
+
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-online').textContent = online;
+    document.getElementById('stat-offline').textContent = offline;
+}
+
+function getDeviceIcon(type) {
+    const t = (type || '').toLowerCase();
+    if (t.includes('handy') || t.includes('phone') || t.includes('smartphone')) return '📱';
+    if (t.includes('tablet') || t.includes('ipad')) return '📟';
+    if (t.includes('pc') || t.includes('laptop') || t.includes('mac') || t.includes('windows')) return '💻';
+    return '📡';
+}
+
+function renderDevices() {
+    deviceList.innerHTML = '';
+    const query = searchInput.value.toLowerCase().trim();
+
+    const filtered = cachedDevices.filter(dev => {
+        const isOnline = (dev.status || '').toLowerCase() === 'online';
+        if (currentFilter === 'online' && !isOnline) return false;
+        if (currentFilter === 'offline' && isOnline) return false;
+
+        if (query) {
+            const text = `${dev.name || ''} ${dev.type || ''} ${dev.os || ''}`.toLowerCase();
+            return text.includes(query);
+        }
+        return true;
+    });
+
+    if (filtered.length === 0) {
+        deviceList.innerHTML = '<p style="color: var(--text-muted); text-align: center; padding: 2rem 0;">Keine Geräte gefunden. Tippe oben auf "+ Gerät".</p>';
+        return;
+    }
+
+    filtered.sort((a, b) => {
+        const aOn = (a.status || '').toLowerCase() === 'online' ? 1 : 0;
+        const bOn = (b.status || '').toLowerCase() === 'online' ? 1 : 0;
+        return bOn - aOn;
+    });
+
+    filtered.forEach(dev => {
+        const isOnline = (dev.status || '').toLowerCase() === 'online';
+        const card = document.createElement('div');
+        card.className = 'device-card';
+        card.innerHTML = `
+            <div class="card-top">
+                <div class="device-title">
+                    <span>${getDeviceIcon(dev.type)}</span>
+                    <span>${escapeHTML(dev.name || 'Unbekanntes Gerät')}</span>
+                </div>
+                <div class="card-actions">
+                    <span class="badge ${isOnline ? 'online' : 'offline'}">${escapeHTML(dev.status || 'Offline')}</span>
+                    <button class="delete-btn" title="Löschen">🗑️</button>
+                </div>
+            </div>
+            <div class="meta">
+                <div><strong>Typ:</strong> ${escapeHTML(dev.type || '-')}</div>
+                <div><strong>System:</strong> ${escapeHTML(dev.os || '-')}</div>
+                <div class="meta-full"><strong>Letztes Signal:</strong> ${escapeHTML(dev.lastSeen || '-')}</div>
+            </div>
+        `;
+
+        card.querySelector('.delete-btn').addEventListener('click', () => {
+            deleteDevice(dev.id, dev.name || 'Gerät');
+        });
+
+        deviceList.appendChild(card);
+    });
+}
+
+// Suche & Filter-Buttons
+searchInput.addEventListener('input', renderDevices);
+
+document.querySelectorAll('.pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        renderDevices();
+    });
+});
+
+// Abmelden
 document.getElementById('logout-btn').addEventListener('click', async () => {
-    await signOut(auth);
-    lockApp();
+    await signOut(auth)
 });
 
 function escapeHTML(str) {
     return String(str).replace(/[&<>'"]/g, tag => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        "'": '&#39;',
+        '"': '&quot;'
     }[tag]));
 }

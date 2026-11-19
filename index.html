@@ -8,49 +8,100 @@
 </head>
 <body>
 
-    <!-- STUFE 1: LOKALER SHA-512 APP-LOCK -->
-    <div id="pin-screen" class="container">
-        <div class="auth-box">
-            <h2>Sicherheits-Check</h2>
-            <p>Master-Passwort (SHA-512) eingeben</p>
-            <form id="pin-form">
-                <input type="password" id="pin-input" placeholder="Master-Code..." autocomplete="off" required>
-                <button type="submit" id="pin-btn">Prüfen</button>
-            </form>
-            <div id="pin-error" class="error-msg"></div>
-        </div>
-    </div>
-
-    <!-- STUFE 2: FIREBASE SERVER-LOGIN -->
+    <!-- FIREBASE SERVER-LOGIN -->
     <div id="firebase-login-screen" class="container" style="display: none;">
-        <div class="auth-box">
-            <h2>Server-Authentifizierung</h2>
-            <p>Mit Admin-Konto verifizieren</p>
+        <div class="auth-box" id="login-box">
+            <div class="lock-icon">🛡️</div>
+            <h2>Admin-Anmeldung</h2>
+            <p>Mit Firebase-Konto anmelden</p>
             <form id="fb-login-form">
                 <input type="email" id="email-input" placeholder="Admin E-Mail" required>
                 <input type="password" id="fb-pass-input" placeholder="Firebase Passwort" required>
-                <button type="submit" id="fb-btn">Verbinden</button>
+                <button type="submit" id="fb-btn">Anmelden</button>
             </form>
             <div id="fb-error" class="error-msg"></div>
         </div>
     </div>
 
-    <!-- STUFE 3: GESCHÜTZTES DASHBOARD -->
+    <!-- GESCHÜTZTES DASHBOARD -->
     <div id="dashboard-screen">
         <header>
-            <div>
-                <h1>Geräte-Monitor</h1>
-                <span class="subtitle">Ende-zu-Ende gesicherte Ansicht</span>
+            <div class="title-area">
+                <div class="live-title">
+                    <span class="pulse-dot" id="conn-dot"></span>
+                    <h1>Geräte-Monitor</h1>
+                </div>
+                <span class="subtitle" id="last-sync">Synchronisiere...</span>
             </div>
             <div class="btn-group">
-                <button id="lock-btn" class="small-btn">Sperren</button>
+                <button id="add-device-btn" class="small-btn primary-btn">+ Gerät</button>
                 <button id="logout-btn" class="small-btn danger-btn">Abmelden</button>
             </div>
         </header>
+
+        <!-- STATISTIK-LEISTE -->
+        <div class="stats-bar">
+            <div class="stat-card">
+                <span class="stat-value" id="stat-total">0</span>
+                <span class="stat-label">Gesamt</span>
+            </div>
+            <div class="stat-card online-border">
+                <span class="stat-value text-online" id="stat-online">0</span>
+                <span class="stat-label">Online</span>
+            </div>
+            <div class="stat-card offline-border">
+                <span class="stat-value text-offline" id="stat-offline">0</span>
+                <span class="stat-label">Offline</span>
+            </div>
+        </div>
+
+        <!-- FILTER & SUCHE -->
+        <div class="controls-bar">
+            <input type="text" id="search-input" class="search-field" placeholder="Gerät, System oder Typ suchen...">
+            <div class="filter-pills">
+                <button class="pill active" data-filter="all">Alle</button>
+                <button class="pill" data-filter="online">Online</button>
+                <button class="pill" data-filter="offline">Offline</button>
+            </div>
+        </div>
+
+        <!-- GERÄTELISTE -->
         <div id="device-list" class="device-grid"></div>
     </div>
 
-    <!-- JavaScript als Modul einbinden -->
+    <!-- MODAL: NEUES GERÄT HINZUFÜGEN -->
+    <div id="add-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Neues Gerät hinzufügen</h3>
+                <button id="close-modal-btn" class="close-x">✕</button>
+            </div>
+            <form id="add-device-form">
+                <label>Gerätename</label>
+                <input type="text" id="dev-name" placeholder="z. B. iPhone 16 Pro" required>
+
+                <label>Gerätetyp</label>
+                <select id="dev-type">
+                    <option value="Smartphone">Smartphone</option>
+                    <option value="Tablet">Tablet</option>
+                    <option value="PC / Laptop">PC / Laptop</option>
+                    <option value="Sonstiges">Sonstiges</option>
+                </select>
+
+                <label>Betriebssystem</label>
+                <input type="text" id="dev-os" placeholder="z. B. iOS 19 / Android 16" required>
+
+                <label>Start-Status</label>
+                <select id="dev-status">
+                    <option value="Online">Online</option>
+                    <option value="Offline">Offline</option>
+                </select>
+
+                <button type="submit" id="save-device-btn">In Datenbank speichern</button>
+            </form>
+        </div>
+    </div>
+
     <script type="module" src="app.js"></script>
 </body>
 </html>
