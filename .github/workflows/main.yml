@@ -52,6 +52,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.version }}
-          name: Release ${{ github.event.inputs.version }}
+          name: Hacking-App ${{ github.event.inputs.version }}
           body: "Automatisch erstellte APK (${{ github.event.inputs.version }})"
           files: android/app/build/outputs/apk/debug/*.apk
