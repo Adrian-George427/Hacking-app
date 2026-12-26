@@ -9,7 +9,6 @@ on:
         default: 'v1.0.0'
         type: string
 
-# Erlaubt das Erstellen von Releases und Tags
 permissions:
   contents: write
 
@@ -18,12 +17,8 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: 1. ZIP-Datei von Adrian-George427/Hacking-app (main) herunterladen und entpacken
-        run: |
-          mkdir source_code
-          curl -L "https://github.com" -o project.zip
-          unzip -q project.zip -d source_code
-          cd source_code/* && mv * .. && mv .* .. 2>/dev/null || true
+      - name: 1. Repository-Code laden
+        uses: actions/checkout@v4
 
       - name: 2. Java (JDK 17) einrichten
         uses: actions/setup-java@v4
@@ -35,11 +30,9 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: 4. Ausführungsrechte für Gradle setzen
-        working-directory: ./source_code
         run: chmod +x ./gradlew
 
       - name: 5. Debug-APK bauen
-        working-directory: ./source_code
         run: ./gradlew assembleDebug
 
       - name: 6. GitHub Release erstellen und APK hochladen
@@ -47,5 +40,5 @@ jobs:
         with:
           tag_name: ${{ github.event.inputs.version }}
           name: Release ${{ github.event.inputs.version }}
-          body: "Automatisch erstellte APK (${{ github.event.inputs.version }}) aus Adrian-George427/Hacking-app"
-          files: source_code/app/build/outputs/apk/debug/*.apk
+          body: "Automatisch erstellte APK (${{ github.event.inputs.version }})"
+          files: app/build/outputs/apk/debug/*.apk
