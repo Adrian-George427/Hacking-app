@@ -1,4 +1,4 @@
-name: Build APK and Publish to Releases
+name: Build APK from Web App and Publish
 
 on:
   workflow_dispatch:
@@ -20,35 +20,39 @@ jobs:
       - name: 1. Repository-Code laden
         uses: actions/checkout@v4
 
-      - name: 2. Java (JDK 17) einrichten
+      - name: 2. Node.js und Java (JDK 17) einrichten
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 3. Java 17 einrichten
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: 3. Projektstruktur prüfen & Debug-APK bauen
+      - name: 4. Web-Dateien in 'www' Ordner kopieren & Capacitor einrichten
         run: |
-          echo "Dateien im Repository:"
-          ls -la
-          
-          # Sucht automatisch nach der gradlew-Datei im gesamten Repo
-          GRADLEW_PATH=$(find . -name "gradlew" -print -quit)
-          
-          if [ -z "$GRADLEW_PATH" ]; then
-            echo "FEHLER: Keine gradlew-Datei gefunden! Vermutlich ist dies ein anderes Framework (z. B. Flutter, Expo, Python/Buildozer oder HTML)."
-            exit 1
-          fi
-          
-          PROJECT_DIR=$(dirname "$GRADLEW_PATH")
-          echo "Gradle gefunden in: $PROJECT_DIR"
-          cd "$PROJECT_DIR"
+          mkdir -p www
+          cp index.html app.js style.css www/
+          # Kopiert eventuelle Bilder/Assets mit, falls vorhanden
+          cp -r *.png *.jpg *.svg *.json assets img icons www/ 2>/dev/null || true
+
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Hacking App" "com.adriangeorge.hackingapp" --web-dir www
+          npx cap add android
+
+      - name: 5. Debug-APK bauen
+        run: |
+          cd android
           chmod +x ./gradlew
           ./gradlew assembleDebug
 
-      - name: 4. GitHub Release erstellen und APK hochladen
+      - name: 6. GitHub Release erstellen und APK hochladen
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.version }}
           name: Release ${{ github.event.inputs.version }}
           body: "Automatisch erstellte APK (${{ github.event.inputs.version }})"
-          files: "**/build/outputs/apk/debug/*.apk"
+          files: android/app/build/outputs/apk/debug/*.apk
