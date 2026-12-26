@@ -26,16 +26,13 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: 3. Android SDK einrichten
-        uses: android-actions/setup-android@v3
-
-      - name: 4. Ausführungsrechte für Gradle setzen
+      - name: 3. Ausführungsrechte für Gradle setzen
         run: chmod +x ./gradlew
 
-      - name: 5. Debug-APK bauen
+      - name: 4. Debug-APK bauen
         run: ./gradlew assembleDebug
 
-      - name: 6. GitHub Release erstellen und APK hochladen
+      - name: 5. GitHub Release erstellen und APK hochladen
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.version }}
