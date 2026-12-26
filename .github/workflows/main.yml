@@ -26,16 +26,29 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: 3. Ausführungsrechte für Gradle setzen
-        run: chmod +x ./gradlew
+      - name: 3. Projektstruktur prüfen & Debug-APK bauen
+        run: |
+          echo "Dateien im Repository:"
+          ls -la
+          
+          # Sucht automatisch nach der gradlew-Datei im gesamten Repo
+          GRADLEW_PATH=$(find . -name "gradlew" -print -quit)
+          
+          if [ -z "$GRADLEW_PATH" ]; then
+            echo "FEHLER: Keine gradlew-Datei gefunden! Vermutlich ist dies ein anderes Framework (z. B. Flutter, Expo, Python/Buildozer oder HTML)."
+            exit 1
+          fi
+          
+          PROJECT_DIR=$(dirname "$GRADLEW_PATH")
+          echo "Gradle gefunden in: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+          chmod +x ./gradlew
+          ./gradlew assembleDebug
 
-      - name: 4. Debug-APK bauen
-        run: ./gradlew assembleDebug
-
-      - name: 5. GitHub Release erstellen und APK hochladen
+      - name: 4. GitHub Release erstellen und APK hochladen
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.version }}
           name: Release ${{ github.event.inputs.version }}
           body: "Automatisch erstellte APK (${{ github.event.inputs.version }})"
-          files: app/build/outputs/apk/debug/*.apk
+          files: "**/build/outputs/apk/debug/*.apk"
